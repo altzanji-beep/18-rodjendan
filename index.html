@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>18. rođendan — Filip Radić</title>
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="18. rođendan — Filip Radić" />
+  <meta property="og:description" content="27.02.2027. od 18h · Dolina mira · Potvrda dolaska do 12.02.2027." />
+  <meta name="theme-color" content="#09090b" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #060608;
+      color: #f6e7bd;
+      font-family: "Georgia", "Times New Roman", serif;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, #17130a 0%, #070709 70%, #030304 100%);
+    }
+    .frame {
+      position: relative;
+      width: min(100vw, 56.25vh);
+      height: min(100vh, 177.78vw);
+      max-width: 540px;
+      max-height: 960px;
+      background: #09090b;
+      overflow: hidden;
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.9);
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .flash {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 15;
+      transition: opacity 0.08s ease-out;
+    }
+    .invite {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      padding: 14% 8%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(18px) scale(0.97);
+      transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+    .invite.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .line {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .line.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .kicker {
+      font-size: clamp(12px, 2.5vw, 15px);
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: #d7b46a;
+      margin-bottom: 14px;
+    }
+    .name {
+      font-size: clamp(34px, 8.2vw, 54px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      background: linear-gradient(180deg, #fff1c4 0%, #e1b866 48%, #9f7529 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 8px 30px rgba(212, 168, 79, 0.25);
+      margin-bottom: 8px;
+    }
+    .age {
+      font-size: clamp(15px, 3.6vw, 21px);
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: #f3dc9d;
+      margin-bottom: 22px;
+    }
+    .divider {
+      width: 190px;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, #e4be6d, transparent);
+      margin: 14px auto 22px;
+    }
+    .divider-full {
+      width: min(330px, 82%);
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, #e4be6d 15%, #e4be6d 85%, transparent);
+      margin: 22px auto 18px;
+    }
+    .details {
+      font-size: clamp(18px, 4.3vw, 25px);
+      line-height: 1.65;
+      color: #f8eccb;
+      letter-spacing: 0.04em;
+    }
+    .rsvp {
+      font-size: clamp(15px, 3.7vw, 20px);
+      line-height: 1.55;
+      color: #e4c37b;
+      max-width: 340px;
+      width: 100%;
+    }
+    .controls {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 30;
+      display: flex;
+      gap: 10px;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .controls.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 16px);
+    }
+    button {
+      border: 1px solid rgba(228, 190, 109, 0.55);
+      background: rgba(14, 12, 8, 0.86);
+      color: #f6dc9b;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+    button:active { transform: scale(0.97); }
+    .top-btn {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      transition: opacity 0.35s ease;
+    }
+    .top-btn.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-btn" id="topBtnWrap">
+    <button id="playBtn">Pokreni sa zvukom</button>
+  </div>
+
+  <div class="stage-wrap" id="stageWrap">
+    <div class="frame" id="frame">
+      <canvas id="c"></canvas>
+      <div class="flash" id="flash"></div>
+
+      <div class="invite" id="invite">
+        <div class="line kicker" id="l1">Pozivnica za punoljetstvo</div>
+        <div class="line name" id="l2">Filip Radić</div>
+        <div class="line age" id="l3">18. rođendan</div>
+        <div class="line divider" id="divider1"></div>
+        <div class="line details" id="l4">
+          27.02.2027. od 18h<br />
+          Dolina mira
+        </div>
+        <div class="line divider-full" id="divider2"></div>
+        <div class="line rsvp" id="l5">Molimo vas da vaš dolazak potvrdite do 12.02.2027.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls" id="controls">
+    <button id="replayBtn">Ponovi</button>
+    <button id="hideBtn">Sakrij kontrole</button>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("c");
+      const ctx = canvas.getContext("2d");
+      const flashEl = document.getElementById("flash");
+      const inviteEl = document.getElementById("invite");
+      const playBtn = document.getElementById("playBtn");
+      const topBtnWrap = document.getElementById("topBtnWrap");
+      const replayBtn = document.getElementById("replayBtn");
+      const hideBtn = document.getElementById("hideBtn");
+      const controlsEl = document.getElementById("controls");
+      const frameEl = document.getElementById("frame");
+
+      const lines = [
+        { el: document.getElementById("l1"), at: 3.45 },
+        { el: document.getElementById("l2"), at: 3.75 },
+        { el: document.getElementById("l3"), at: 4.05 },
+        { el: document.getElementById("divider1"), at: 4.30 },
+        { el: document.getElementById("l4"), at: 4.55 },
+        { el: document.getElementById("divider2"), at: 4.82 },
+        { el: document.getElementById("l5"), at: 5.08 }
+      ];
+
+      let W = 540, H = 960, dpr = 1;
+      function resize() {
+        const rect = frameEl.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(300, rect.width);
+        H = Math.max(500, rect.height);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      let audioCtx = null;
+      let soundEnabled = false;
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playTick(step) {
+        if (!soundEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(920 + step * 140, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.08);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      function playDrop() {
+        if (!soundEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(135, now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.85);
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.92);
+      }
+
+      let startTime = performance.now();
+      let lastTick = 0;
+      let dropTriggered = false;
+      let shakeTime = 0;
+      let shockwaves = [];
+      let confetti = [];
+      let flyBalloons = [];
+      let ambientBalloons = [];
+      let lastAmbientSpawn = 0;
+      let stardust = [];
+      let fallingEighteens = [];
+
+      function initStardust() {
+        stardust = Array.from({ length: 48 }, () => ({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: 0.7 + Math.random() * 2.1,
+          vy: 0.18 + Math.random() * 0.55,
+          a: 0.15 + Math.random() * 0.55,
+          phase: Math.random() * Math.PI * 2
+        }));
+      }
+
+      function initFallingEighteens() {
+        fallingEighteens = Array.from({ length: 9 }, (_, i) => ({
+          x: (W * (0.1 + (i * 0.11))) + (Math.random() * 24 - 12),
+          y: -120 - Math.random() * 520,
+          vy: 1.6 + Math.random() * 1.4,
+          size: 46 + Math.random() * 38,
+          rot: (Math.random() - 0.5) * 0.25,
+          vr: (Math.random() - 0.5) * 0.003,
+          alpha: 0.06 + Math.random() * 0.07
+        }));
+      }
+
+      function spawnShockwave(x, y) {
+        shockwaves.push({ x, y, r: 18, maxR: Math.max(W, H) * 0.65, alpha: 0.85 });
+      }
+
+      function spawnConfettiBurst() {
+        confetti = Array.from({ length: 95 }, () => {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 2.2 + Math.random() * 8.5;
+          return {
+            x: W * 0.5,
+            y: H * 0.44,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2.5,
+            w: 5 + Math.random() * 7,
+            h: 3 + Math.random() * 4,
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.26,
+            life: 1,
+            decay: 0.007 + Math.random() * 0.008,
+            hue: 40 + Math.random() * 14
+          };
+        });
+      }
+
+      function spawnFlyAwayBalloons() {
+        flyBalloons = Array.from({ length: 18 }, (_, i) => ({
+          x: W * (0.08 + Math.random() * 0.84),
+          y: H * (0.55 + Math.random() * 0.45),
+          targetY: H * (0.14 + Math.random() * 0.28),
+          rx: 20 + Math.random() * 14,
+          ry: 26 + Math.random() * 16,
+          phase: i * 0.6,
+          holdTimer: 0.45 + Math.random() * 0.55,
+          departed: false,
+          vy: -(3.2 + Math.random() * 3.5),
+          alpha: 0.92
+        }));
+      }
+
+      function spawnAmbientBalloon() {
+        if (ambientBalloons.length >= 7) return;
+        ambientBalloons.push({
+          x: W * (0.08 + Math.random() * 0.84),
+          y: H + 60,
+          rx: 15 + Math.random() * 12,
+          ry: 20 + Math.random() * 15,
+          vx: (Math.random() - 0.5) * 0.65,
+          vy: -(0.75 + Math.random() * 0.85),
+          swayPhase: Math.random() * Math.PI * 2,
+          alpha: 0.22 + Math.random() * 0.20
+        });
+      }
+
+      function drawBalloon(b, alphaOverride) {
+        const a = alphaOverride !== undefined ? alphaOverride : b.alpha;
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.globalAlpha = Math.max(0, Math.min(1, a));
+
+        ctx.strokeStyle = "rgba(232, 198, 122, 0.45)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, b.ry + 4);
+        ctx.quadraticCurveTo(6, b.ry + 28, -3, b.ry + 54);
+        ctx.stroke();
+
+        const g = ctx.createRadialGradient(-b.rx * 0.35, -b.ry * 0.35, b.rx * 0.12, 0, 0, b.ry * 1.15);
+        g.addColorStop(0, "#fff2c6");
+        g.addColorStop(0.35, "#dfb35a");
+        g.addColorStop(0.8, "#9b6d20");
+        g.addColorStop(1, "#4e340c");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, b.rx, b.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#c99b44";
+        ctx.beginPath();
+        ctx.moveTo(-4, b.ry - 1);
+        ctx.lineTo(4, b.ry - 1);
+        ctx.lineTo(0, b.ry + 6);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawWatch(elapsed) {
+        const cx = W * 0.5;
+        const cy = H * 0.47;
+        const t = Math.min(elapsed, 3.2);
+        const anticipation = 1 + Math.pow(t / 3.2, 2) * 0.22;
+        const pulse = 1 + Math.sin(elapsed * Math.PI * 2) * 0.03;
+        const R = Math.min(W, H) * 0.33 * anticipation * pulse;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        for (let i = 0; i < 60; i++) {
+          const ang = (i / 60) * Math.PI * 2 - Math.PI / 2;
+          const isHour = i % 5 === 0;
+          const r1 = R * (isHour ? 0.86 : 0.91);
+          const r2 = R * 0.98;
+          ctx.strokeStyle = isHour ? "rgba(244, 208, 124, 0.9)" : "rgba(210, 168, 82, 0.38)";
+          ctx.lineWidth = isHour ? 2.4 : 1.1;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+          ctx.lineTo(Math.cos(ang) * r2, Math.sin(ang) * r2);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = "rgba(235, 194, 106, 0.72)";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, R, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.rotate(elapsed * 0.7);
+        ctx.strokeStyle = "rgba(212, 168, 79, 0.28)";
+        ctx.setLineDash([7, 7]);
+        ctx.beginPath();
+        ctx.arc(0, 0, R * 0.66, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        const sweepAngle = (elapsed % 1) * Math.PI * 2 - Math.PI / 2;
+        const gradSweep = ctx.createConicGradient(sweepAngle - 1.1, 0, 0);
+        gradSweep.addColorStop(0, "rgba(235, 194, 106, 0)");
+        gradSweep.addColorStop(0.85, "rgba(235, 194, 106, 0.24)");
+        gradSweep.addColorStop(1, "rgba(255, 236, 179, 0.05)");
+        ctx.fillStyle = gradSweep;
+        ctx.beginPath();
+        ctx.arc(0, 0, R * 0.95, 0, Math.PI * 2);
+        ctx.fill();
+
+        const num = elapsed < 1.05 ? "3" : elapsed < 2.15 ? "2" : "1";
+        ctx.fillStyle = "#f9e3a5";
+        ctx.font = `700 ${Math.round(R * 0.76)}px Georgia, serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.shadowColor = "rgba(227, 181, 88, 0.55)";
+        ctx.shadowBlur = 24;
+        ctx.fillText(num, 0, 4);
+        ctx.shadowBlur = 0;
+
+        ctx.rotate(sweepAngle);
+        ctx.strokeStyle = "#fff0bf";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-14, 0);
+        ctx.lineTo(R * 0.92, 0);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function resetAnimation() {
+        startTime = performance.now();
+        lastTick = 0;
+        dropTriggered = false;
+        shakeTime = 0;
+        shockwaves = [];
+        confetti = [];
+        flyBalloons = [];
+        ambientBalloons = [];
+        lastAmbientSpawn = 0;
+        flashEl.style.opacity = "0";
+        inviteEl.classList.remove("show");
+        lines.forEach((l) => l.el.classList.remove("visible"));
+        initStardust();
+        initFallingEighteens();
+      }
+
+      initStardust();
+      initFallingEighteens();
+
+      function loop(now) {
+        const elapsed = (now - startTime) / 1000;
+
+        ctx.save();
+        if (shakeTime > 0) {
+          const mag = shakeTime * 16;
+          ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+          shakeTime = Math.max(0, shakeTime - 0.045);
+        }
+
+        const bg = ctx.createRadialGradient(W * 0.5, H * 0.42, 20, W * 0.5, H * 0.5, H * 0.72);
+        bg.addColorStop(0, "#1d1609");
+        bg.addColorStop(0.55, "#0b0a0c");
+        bg.addColorStop(1, "#050507");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        for (const s of stardust) {
+          s.y -= s.vy;
+          s.phase += 0.04;
+          if (s.y < -10) { s.y = H + 10; s.x = Math.random() * W; }
+          ctx.fillStyle = `rgba(243, 207, 126, ${s.a * (0.65 + 0.35 * Math.sin(s.phase))})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (elapsed < 3.35) {
+          for (const e of fallingEighteens) {
+            e.y += e.vy;
+            e.rot += e.vr;
+            if (e.y > H + 140) {
+              e.y = -140;
+              e.x = Math.random() * W;
+            }
+            ctx.save();
+            ctx.translate(e.x, e.y);
+            ctx.rotate(e.rot);
+            ctx.fillStyle = `rgba(218, 176, 86, ${e.alpha})`;
+            ctx.font = `700 ${Math.round(e.size)}px Georgia, serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("18", 0, 0);
+            ctx.restore();
+          }
+          drawWatch(elapsed);
+
+          const tickBucket = elapsed < 1.05 ? 1 : elapsed < 2.15 ? 2 : 3;
+          if (tickBucket !== lastTick) {
+            lastTick = tickBucket;
+            playTick(tickBucket);
+            spawnShockwave(W * 0.5, H * 0.47);
+          }
+        } else if (!dropTriggered) {
+          dropTriggered = true;
+          shakeTime = 1;
+          flashEl.style.opacity = "1";
+          setTimeout(() => { flashEl.style.opacity = "0"; }, 220);
+          playDrop();
+          spawnShockwave(W * 0.5, H * 0.46);
+          spawnConfettiBurst();
+          spawnFlyAwayBalloons();
+          inviteEl.classList.add("show");
+        }
+
+        if (elapsed >= 3.35) {
+          if (now - lastAmbientSpawn > 1050) {
+            lastAmbientSpawn = now;
+            spawnAmbientBalloon();
+          }
+          for (let i = ambientBalloons.length - 1; i >= 0; i--) {
+            const b = ambientBalloons[i];
+            b.swayPhase += 0.022;
+            b.x += b.vx + Math.sin(b.swayPhase) * 0.45;
+            b.y += b.vy;
+            drawBalloon(b);
+            if (b.y < -120) ambientBalloons.splice(i, 1);
+          }
+
+          for (let i = flyBalloons.length - 1; i >= 0; i--) {
+            const b = flyBalloons[i];
+            if (!b.departed) {
+              b.y += (b.targetY - b.y) * 0.08;
+              b.holdTimer -= 0.016;
+              if (b.holdTimer <= 0) b.departed = true;
+            } else {
+              b.y += b.vy;
+              b.vy -= 0.08;
+              b.alpha -= 0.012;
+            }
+            drawBalloon(b);
+            if (b.y < -160 || b.alpha <= 0) flyBalloons.splice(i, 1);
+          }
+        }
+
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i];
+          sw.r += (sw.maxR - sw.r) * 0.08 + 5;
+          sw.alpha *= 0.93;
+          ctx.strokeStyle = `rgba(241, 204, 120, ${sw.alpha})`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+          ctx.stroke();
+          if (sw.alpha < 0.03) shockwaves.splice(i, 1);
+        }
+
+        for (let i = confetti.length - 1; i >= 0; i--) {
+          const p = confetti[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.14;
+          p.vx *= 0.985;
+          p.rot += p.vr;
+          p.life -= p.decay;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = `hsl(${p.hue}, 78%, 62%)`;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+          if (p.life <= 0 || p.y > H + 40) confetti.splice(i, 1);
+        }
+
+        for (const l of lines) {
+          if (elapsed >= l.at) l.el.classList.add("visible");
+        }
+
+        ctx.restore();
+        requestAnimationFrame(loop);
+      }
+
+      playBtn.addEventListener("click", () => {
+        ensureAudio();
+        soundEnabled = true;
+        topBtnWrap.classList.add("hidden");
+        resetAnimation();
+      });
+
+      replayBtn.addEventListener("click", () => {
+        ensureAudio();
+        resetAnimation();
+      });
+
+      hideBtn.addEventListener("click", () => {
+        controlsEl.classList.add("hidden");
+        topBtnWrap.classList.add("hidden");
+      });
+
+      frameEl.addEventListener("click", (e) => {
+        if (e.target.tagName === "BUTTON") return;
+        controlsEl.classList.toggle("hidden");
+        if (!soundEnabled) topBtnWrap.classList.toggle("hidden");
+      });
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
